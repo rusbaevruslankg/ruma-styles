@@ -572,7 +572,7 @@ Object.assign(T.ru,{fTg:"Telegram @username (необязательно)",tgH:"�
 Object.assign(T.ky,{fTg:"Telegram @username (милдеттүү эмес)",tgH:"Заказды Telegram'да тастыктаңыз",tgT:"Telegram'ды ачып START басыңыз — ошондо заказды тез тастыктайбыз жана статустар ушул чатка келет.",tgB:"Telegram'ды ачуу",tgN:"Telegram жок болсо, биз сиз менен телефон же WhatsApp аркылуу байланышабыз."});
 var CK={step:1,country:"KG",f:{},err:{},rid:null,busy:false,done:null,msg:""};
 var FN_TO=20000;
-var FN="https://ocpdtrqcxhlkymmpoiyy.supabase.co/functions/v1/bright-processor";
+var FN="https://ocpdtrqcxhlkymmpoiyy.supabase.co/functions/v1/bright-endpoint";
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function cartLines(){return Object.keys(cart).map(function(k){var a=k.split("|"),p=byId(a[0]);return p?{p:p,z:a[1],q:cart[k]}:null}).filter(Boolean)}
 function cartSum(){return cartLines().reduce(function(s,l){return s+l.p.p*l.q},0)}
