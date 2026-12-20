@@ -113,6 +113,10 @@ input[type=checkbox],input[type=radio]{width:auto;height:auto;margin:0;accent-co
  .r{padding:12px 14px;gap:10px}
  .bar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 }
+.rp{grid-template-columns:56px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) 70px 130px 50px 70px 196px}
+.rc{grid-template-columns:76px 92px minmax(0,1fr) minmax(0,1fr) 70px 90px 90px 64px}
+.ci{display:flex;gap:6px;align-items:center}.cim{margin:0;cursor:pointer;position:relative;display:block}.cim input{display:none}.cim .th{border:1px dashed #c8c8cd}
+@media (max-width:900px){.rp{grid-template-columns:48px minmax(0,1fr) auto}.rc{grid-template-columns:minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -191,15 +195,34 @@ async function dash(){
 /* ---------- products ---------- */
 const activeDisc=d=>{const n=Date.now();return(d||[]).find(x=>x.is_active&&(!x.starts_at||+new Date(x.starts_at)<=n)&&(!x.ends_at||+new Date(x.ends_at)>=n))};
 const effPrice=p=>{const d=activeDisc(p.discounts);if(!d)return p.price;return d.special_price!=null?Math.min(p.price,d.special_price):Math.round(p.price*(1-d.discount_percent/100))};
+let PM="catalog",PORD=[];
+const pfield=()=>PM=="home"?"home_sort_order":PM.startsWith("c:")?"category_sort_order":"catalog_sort_order";
 async function products(){
-  const {data}=await run(sb.from("products").select("*,categories(name_ru),product_variants(size,stock,is_active),discounts(discount_percent,special_price,is_active,starts_at,ends_at)").order("catalog_sort_order").order("created_at"));
+  const [pr,cs]=await Promise.all([
+    sb.from("products").select("*,categories(name_ru),product_variants(size,stock,is_active),discounts(discount_percent,special_price,is_active,starts_at,ends_at)"),
+    sb.from("categories").select("id,name_ru").order("sort_order")]);
+  if(pr.error)throw pr.error;if(cs.error)throw cs.error;
+  const fld=pfield();
+  const all=pr.data.filter(p=>PM=="home"?p.is_featured:PM.startsWith("c:")?p.category_id==PM.slice(2):true);
+  all.sort((x,y)=>((x[fld]||0)-(y[fld]||0))||String(x.created_at).localeCompare(String(y.created_at)));
+  PORD=all.map(p=>p.id);
   const q=(products.q||"").toLowerCase();
-  const rows=data.filter(p=>p.name_ru.toLowerCase().includes(q)).map((p,i)=>{
-    const v=p.product_variants||[],stock=v.filter(x=>x.is_active).reduce((a,x)=>a+x.stock,0),ep=effPrice(p);
+  const rows=all.filter(p=>p.name_ru.toLowerCase().includes(q)).map(p=>{
+    const v=p.product_variants||[],stock=v.filter(x=>x.is_active).reduce((s,x)=>s+x.stock,0),ep=effPrice(p);
     const status=!p.is_active?'<span class="pill gray">Скрыт</span>':!v.length?'<span class="pill orange">Нет размеров</span>':stock<1?'<span class="pill red">Нет в наличии</span>':'<span class="pill green">Активен</span>';
-    return `<div class="r rp"><img class="th" src="${esc(p.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><a href="#product/${p.id}"><b>${esc(p.name_ru)}</b>${p.is_hit?' <span class="pill gray">Хит</span>':""}<small class="nsub">${esc(p.categories?.name_ru||"—")} · ${som(ep)} · ${stock} шт.</small></a><span class="hm">${esc(p.categories?.name_ru||"—")}</span><span class="hm"><b>${som(ep)}</b>${ep<p.price?`<br><small class="mute"><s>${som(p.price)}</s></small>`:""}</span><span class="hm">${stock} шт.</span><span class="hm">${status}</span><div class="act"><button class="ib" data-a="up" data-t="products" data-id="${p.id}" aria-label="Выше">↑</button><button class="ib" data-a="down" data-t="products" data-id="${p.id}" aria-label="Ниже">↓</button><a class="ib" href="#product/${p.id}" aria-label="Изменить">✎</a></div></div>`}).join("");
-  $("#v").innerHTML=head("Товары","Каталог, размеры, остатки и фото",'<a class="btn" href="#product/new">+ Добавить товар</a>')+`<input id="pq" placeholder="Поиск по названию…" value="${esc(products.q||"")}" style="margin:0 0 14px;max-width:360px"><div class="card rows"><div class="r h rp hm"><span></span><span>Товар</span><span>Категория</span><span>Цена</span><span>Остаток</span><span>Статус</span><span></span></div>${rows||'<div class="empty">Товаров пока нет. Нажмите «Добавить товар».</div>'}</div><p class="mute" style="margin-top:12px">Порядок в списке = порядок в каталоге на сайте. Меняйте стрелками.</p>`;
+    return `<div class="r rp"><img class="th" src="${esc(p.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><a href="#product/${p.id}"><b>${esc(p.name_ru)}</b>${p.is_hit?' <span class="pill gray">Хит</span>':""}<small class="nsub">${esc(p.categories?.name_ru||"—")} · ${som(ep)} · ${stock} шт.</small></a><span class="hm">${esc(p.categories?.name_ru||"—")}</span><span class="hm"><b>${som(ep)}</b>${ep<p.price?`<br><small class="mute"><s>${som(p.price)}</s></small>`:""}</span><span class="hm">${stock} шт.</span><span class="hm">${status}</span><label class="sw hm" title="Хит"><input type="checkbox" data-t="is_hit" data-id="${p.id}"${p.is_hit?" checked":""}></label><label class="sw hm" title="На главной"><input type="checkbox" data-t="is_featured" data-id="${p.id}"${p.is_featured?" checked":""}></label><div class="act"><button class="ib hm" data-a="mv" data-w="top" data-id="${p.id}" title="В начало" aria-label="В начало">⤒</button><button class="ib" data-a="mv" data-w="up" data-id="${p.id}" title="Выше" aria-label="Выше">↑</button><button class="ib" data-a="mv" data-w="down" data-id="${p.id}" title="Ниже" aria-label="Ниже">↓</button><button class="ib hm" data-a="mv" data-w="bottom" data-id="${p.id}" title="В конец" aria-label="В конец">⤓</button><a class="ib" href="#product/${p.id}" aria-label="Изменить">✎</a></div></div>`}).join("");
+  const modes=[["catalog","Весь каталог"],["home","Главная"],...cs.data.map(c=>["c:"+c.id,c.name_ru])];
+  const hint=PM=="home"?"Блок «Популярные товары» на главной странице. Здесь только товары с галочкой «Главная».":PM.startsWith("c:")?"Порядок товаров внутри этой категории на сайте.":"Порядок товаров в общем каталоге (все категории).";
+  $("#v").innerHTML=head("Товары","Каталог, размеры, остатки и фото",'<a class="btn" href="#product/new">+ Добавить товар</a>')+
+   `<div class="chips">${modes.map(m=>`<button class="chip${PM==m[0]?" on":""}" data-a="pm" data-v="${esc(m[0])}">${esc(m[1])}</button>`).join("")}</div><input id="pq" placeholder="Поиск по названию…" value="${esc(products.q||"")}" style="margin:0 0 14px;max-width:360px"><div class="card rows"><div class="r h rp hm"><span></span><span>Товар</span><span>Категория</span><span>Цена</span><span>Остаток</span><span>Статус</span><span>Хит</span><span>Главная</span><span></span></div>${rows||'<div class="empty">Здесь пока нет товаров.</div>'}</div><p class="mute" style="margin-top:12px">${hint} Меняйте порядок стрелками: ⤒ в начало, ⤓ в конец.</p>`;
   $("#pq").oninput=e=>{products.q=e.target.value;const p=e.target.selectionStart;products().then(()=>{const i=$("#pq");i.focus();i.setSelectionRange(p,p)})};
+}
+async function mv(id,w){
+  const a=PORD.slice(),i=a.indexOf(id);if(i<0)return;a.splice(i,1);
+  const j=w=="top"?0:w=="up"?Math.max(0,i-1):w=="down"?Math.min(PORD.length-1,i+1):PORD.length-1;
+  a.splice(j,0,id);const fld=pfield();
+  await Promise.all(a.map((x,k)=>run(sb.from("products").update({[fld]:k+1}).eq("id",x))));
+  products();
 }
 async function move(t,id,dir){
   const f=t=="products"?["id","catalog_sort_order"]:["id","sort_order"];
@@ -270,7 +293,7 @@ async function saveProduct(btn){
     let id=E.id;
     if(id)await run(sb.from("products").update(row).eq("id",id));
     else{const top=(await run(sb.from("products").select("catalog_sort_order").order("catalog_sort_order",{ascending:false}).limit(1))).data[0];
-      row.catalog_sort_order=(top?.catalog_sort_order||0)+1;id=(await run(sb.from("products").insert(row).select("id").single())).data.id}
+      row.catalog_sort_order=(top?.catalog_sort_order||0)+1;row.category_sort_order=Math.floor(Date.now()/1000);row.home_sort_order=Math.floor(Date.now()/1000);id=(await run(sb.from("products").insert(row).select("id").single())).data.id}
     const ex=(await run(sb.from("product_variants").select("id,size").eq("product_id",id))).data;
     const del=ex.filter(x=>!sizes.some(s=>s.size==x.size)).map(x=>x.id);
     if(del.length)await run(sb.from("product_variants").delete().in("id",del));
@@ -291,8 +314,15 @@ async function delProduct(){
 /* ---------- categories ---------- */
 async function cats(){
   const {data}=await run(sb.from("categories").select("*,products(count)").order("sort_order").order("created_at"));
-  const rows=data.map(c=>`<div class="r rc"><div class="act" style="justify-content:flex-start"><button class="ib" data-a="up" data-t="categories" data-id="${c.id}">↑</button><button class="ib" data-a="down" data-t="categories" data-id="${c.id}">↓</button></div><input data-c="name_ru" data-id="${c.id}" value="${esc(c.name_ru)}" style="margin:0"><input data-c="name_ky" data-id="${c.id}" value="${esc(c.name_ky||"")}" placeholder="Кыргызча" style="margin:0"><span class="hm">${c.products?.[0]?.count||0} тов.</span><label class="sw"><input type="checkbox" data-c="is_active" data-id="${c.id}"${c.is_active?" checked":""}><span class="hm">Вкл.</span></label><label class="sw hm"><input type="checkbox" data-c="show_on_home" data-id="${c.id}"${c.show_on_home?" checked":""}>Главная</label><button class="ib" data-a="cdel" data-id="${c.id}" data-n="${c.products?.[0]?.count||0}" aria-label="Удалить">✕</button></div>`).join("");
-  $("#v").innerHTML=head("Категории","Порядок, названия и видимость")+`<div class="card rows"><div class="r h rc hm"><span>Порядок</span><span>Название (рус)</span><span>Название (кырг)</span><span>Товаров</span><span>Активна</span><span>Главная</span><span></span></div>${rows}</div><div class="card pad sec"><h3>Новая категория</h3><div class="fg"><label>Название (рус)<input id="cn_ru"></label><label>Название (кырг)<input id="cn_ky"></label><label>Ссылка (латиницей, например shoes)<input id="cn_sl"></label></div><div style="margin-top:14px"><button class="btn" data-a="cadd">Добавить</button></div></div>`;
+  const rows=data.map(c=>`<div class="r rc"><div class="act" style="justify-content:flex-start"><button class="ib" data-a="up" data-t="categories" data-id="${c.id}" aria-label="Выше">↑</button><button class="ib" data-a="down" data-t="categories" data-id="${c.id}" aria-label="Ниже">↓</button></div><div class="hm ci"><label class="cim" title="Загрузить фото категории"><img class="th" src="${esc(c.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><input type="file" accept="image/*" data-ci="${c.id}"></label>${c.image_url?`<button class="ib" data-a="cclr" data-id="${c.id}" title="Вернуть фото RS" aria-label="Сбросить">↺</button>`:""}</div><input data-c="name_ru" data-id="${c.id}" value="${esc(c.name_ru)}" style="margin:0"><input data-c="name_ky" data-id="${c.id}" value="${esc(c.name_ky||"")}" placeholder="Кыргызча" style="margin:0"><span class="hm">${c.products?.[0]?.count||0} тов.</span><label class="sw"><input type="checkbox" data-c="is_active" data-id="${c.id}"${c.is_active?" checked":""}><span class="hm">Вкл.</span></label><label class="sw hm"><input type="checkbox" data-c="show_on_home" data-id="${c.id}"${c.show_on_home?" checked":""}>Главная</label><button class="ib" data-a="cdel" data-id="${c.id}" data-n="${c.products?.[0]?.count||0}" aria-label="Удалить">✕</button></div>`).join("");
+  $("#v").innerHTML=head("Категории","Порядок, фото, названия и видимость")+`<div class="card rows"><div class="r h rc hm"><span>Порядок</span><span>Фото</span><span>Название (рус)</span><span>Название (кырг)</span><span>Товаров</span><span>Активна</span><span>Главная</span><span></span></div>${rows}</div><p class="mute" style="margin-top:12px">Фото категории: если не загружено, на сайте показывается фирменное фото RS.</p><div class="card pad sec"><h3>Новая категория</h3><div class="fg"><label>Название (рус)<input id="cn_ru"></label><label>Название (кырг)<input id="cn_ky"></label><label>Ссылка (латиницей, например shoes)<input id="cn_sl"></label></div><div style="margin-top:14px"><button class="btn" data-a="cadd">Добавить</button></div></div>`;
+}
+async function uploadCatImg(id,f){
+  try{toast("Загрузка фото…");const blob=await shrink(f,900),path=`categories/${id}-${Date.now()}.webp`;
+    await run(sb.storage.from("product-images").upload(path,blob,{contentType:"image/webp",cacheControl:"31536000"}));
+    await run(sb.from("categories").update({image_url:sb.storage.from("product-images").getPublicUrl(path).data.publicUrl}).eq("id",id));
+    toast("Фото сохранено");cats()}
+  catch(e){toast("Фото: "+msg(e),1)}
 }
 async function addCat(b){
   const ru=$("#cn_ru").value.trim(),sl=$("#cn_sl").value.trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");
@@ -339,6 +369,9 @@ document.addEventListener("click",e=>{
   else if(a=="sdel"){E.sizes.splice(i,1);drawSizes()}
   else if(a=="save")saveProduct(b);
   else if(a=="pdel")delProduct();
+  else if(a=="mv")mv(b.dataset.id,b.dataset.w).catch(x=>toast(msg(x),1));
+  else if(a=="pm"){PM=b.dataset.v;products()}
+  else if(a=="cclr"){run(sb.from("categories").update({image_url:null}).eq("id",b.dataset.id)).then(()=>{toast("Готово");cats()}).catch(x=>toast(msg(x),1))}
   else if(a=="up"||a=="down")move(b.dataset.t,b.dataset.id,a=="up"?-1:1).catch(x=>toast(msg(x),1));
   else if(a=="cdel")delCat(b.dataset.id,+b.dataset.n);
   else if(a=="cadd")addCat(b);
@@ -349,6 +382,10 @@ document.addEventListener("change",async e=>{
   const t=e.target,c=t.dataset.c;if(!c)return;
   try{await run(sb.from("categories").update({[c]:t.type=="checkbox"?t.checked:(t.value.trim()||null)}).eq("id",t.dataset.id));toast("Сохранено")}
   catch(x){toast(msg(x),1)}
+});
+document.addEventListener("change",async e=>{const x=e.target;
+  if(x.dataset.t){try{await run(sb.from("products").update({[x.dataset.t]:x.checked}).eq("id",x.dataset.id));toast("Сохранено");if(PM=="home")products()}catch(err){toast(msg(err),1);x.checked=!x.checked}}
+  else if(x.dataset.ci&&x.files[0])uploadCatImg(x.dataset.ci,x.files[0]);
 });
 boot();
 </script>
