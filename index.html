@@ -475,7 +475,7 @@ function t(k){return T[lang][k]}
 function byId(id){return P.filter(function(p){return p.id==id})[0]}
 function avail(p){return p.s?Object.keys(p.s).some(function(z){return p.s[z]>0}):(p.one!=null?p.one>0:true)}
 function lim(p,z){return p.s?(p.s[z]||0):(p.one!=null?p.one:99)}
-function fmt(n){return n.toLocaleString("ru-RU").replace(/[\u00a0\u202f]/g," ")+" "+t("cur")}
+function fmt(n){n=Number(n);if(!isFinite(n))n=0;return n.toLocaleString("ru-RU").replace(/[\u00a0\u202f]/g," ")+" "+t("cur")}
 function curId(){return location.hash.split("/")[2]}
 
 function card(p){var sold=!avail(p),act=sold?'<a class="add" style="opacity:.45" href="#/p/'+p.id+'">'+t("soldout")+'</a>':p.s?'<a class="add" href="#/p/'+p.id+'">'+t("pick")+'</a>':'<button class="add" data-a="'+p.id+'">'+ICO.bag+t("add")+'</button>';
@@ -660,14 +660,14 @@ fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:SBK},b
 if(e&&e.name=="AbortError"&&n<1){ckPost(body,n+1);return}
 CK.busy=false;CK.msg=(e&&e.name=="AbortError")?t("errSlow"):t("errNet");CK.dbg=String(e&&e.message||e);renderCk(true)})}
 function ckAfter(x){CK.busy=false;CK.dbg="";
-if(x.ok){CK.done={num:x.j.order_number,total:x.j.total,code:x.j.tg_code};
- if(x.j.tg_code){MY.unshift({n:x.j.order_number,c:x.j.tg_code,t:x.j.total,d:Date.now()});MY=MY.slice(0,10);saveMy();drawChip()}
+if(x.ok){var tot=Number(x.j.total);if(x.j.total==null||!isFinite(tot))tot=CK.sum0||0;CK.done={num:x.j.order_number,total:tot,code:x.j.tg_code};
+ if(x.j.tg_code){MY.unshift({n:x.j.order_number,c:x.j.tg_code,t:tot,d:Date.now()});MY=MY.slice(0,10);saveMy();drawChip()}
  cart={};sv();try{drawCart()}catch(e){}CK.rid=null;
- try{renderCk()}catch(e){console.error(e);$("#app").innerHTML='<div class="ck okp"><div class="okc">✓</div><h1 class="ckh">'+t("okTitle")+'</h1><div class="okn">#'+esc(x.j.order_number)+'</div><a class="btn o" href="#/">'+t("okHome")+'</a></div>'}
+ try{renderCk()}catch(e){console.error(e);$("#app").innerHTML='<div class="ck okp"><div class="okc">✓</div><h1 class="ckh">'+t("okTitle")+'</h1><div class="okn">#'+esc(x.j.order_number)+'</div><p class="mute2">'+t("okText")+'</p>'+(x.j.tg_code?'<div class="tgb"><a class="btn" href="https://t.me/rumastyles_bot?start='+encodeURIComponent(x.j.tg_code)+'" target="_blank" rel="noopener">'+t("tgB")+'</a></div>':'')+'<a class="btn o" href="#/">'+t("okHome")+'</a><p class="mute2" style="opacity:.6;font-size:12px">'+esc(String(e&&e.message||e))+'</p></div>'}
  return}
 CK.msg=ckErr(x.j.code);CK.dbg="HTTP "+x.st+(x.j.code?" · "+x.j.code:"");
 if(x.j.code=="out_of_stock"||x.j.code=="product_unavailable"){loadData().then(function(){drawCart();CK.step=2;renderCk(true)})}else{renderCk(true)}}
-function ckSend(){if(CK.busy)return;CK.busy=true;CK.msg="";CK.dbg="";CK.rid=CK.rid||uuid4();renderCk(true);
+function ckSend(){if(CK.busy)return;CK.busy=true;CK.msg="";CK.dbg="";CK.rid=CK.rid||uuid4();CK.sum0=cartSum();renderCk(true);
 var f=CK.f,KG=CK.country=="KG",body={country:CK.country,language:lang,name:f.name.trim(),phone:f.phone.trim(),region:f.region||null,district:KG?(f.district||null):null,city:f.city||null,street:f.street||null,house:f.house||null,apartment:f.apt||null,comment:f.comment||null,telegram:f.tg||null,request_id:CK.rid,items:cartLines().map(function(l){return{product_id:l.p.id,size:l.z||"ONE",qty:l.q}})};
 ckPost(body,0)}
 
