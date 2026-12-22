@@ -95,7 +95,7 @@ footer a{display:block;padding:4px 0}footer a:hover{color:var(--fg)}
 .bottom{display:none}
 .theme{width:42px;height:42px}
 .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:41;transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:22px;padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:41;transform:translateX(102%);transition:transform .5s var(--ease);display:flex;flex-direction:column;padding:22px;padding-top:calc(22px + env(safe-area-inset-top,0px))}
 .drawer.left{right:auto;left:0;transform:translateX(-102%)}
 .open .drawer-bg{opacity:1;pointer-events:auto}
 .open-cart #cart,.open-menu #menu{transform:none}
@@ -246,7 +246,7 @@ a.add{text-decoration:none}
 .sz{display:flex;flex-wrap:wrap;gap:10px}
 .sz button{min-width:58px;height:50px;border-radius:15px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;padding:0 14px}
 .sz button.on{background:var(--btn);color:var(--btnfg);box-shadow:none}
-.sz button:disabled{color:var(--mute);opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.sz button:disabled{color:var(--mute);opacity:.4;text-decoration:none;cursor:not-allowed}
 .shake{animation:sh .4s}
 @keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .acts{display:flex;gap:10px;margin-top:28px}
@@ -385,6 +385,22 @@ a.add{text-decoration:none}
 .oc{padding:16px 18px;margin-bottom:10px}.ocr{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .ocs{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:10px}.ocs b{color:var(--fg)}
 .btn.s2{height:40px;margin-top:12px;font-size:13.5px;padding:0 18px}
+
+#app{animation-duration:.45s}
+@keyframes pg{from{opacity:0;transform:translateY(8px)}}
+.sl.on img{transform:scale(1.03)}.sl img{transition:transform 12s linear}
+.js-io .rv{opacity:0;transform:translateY(16px);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.js-io .rv.in{opacity:1;transform:none}
+#mychip:empty{display:none}
+.mc{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;margin:8px 0 0;animation:fade .5s var(--ease)}
+.mci{width:7px;height:7px;border-radius:50%;background:currentColor;display:block;animation:mcp 1.8s ease-in-out infinite}
+@keyframes mcp{50%{opacity:.3}}
+.sk i{display:block;border-radius:22px;background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:200% 100%;animation:shm 1.4s linear infinite}
+.skh{height:min(40vw,420px);border-radius:28px;background:var(--card);margin-top:6px;animation:shm 1.4s linear infinite}
+.skr{display:flex;gap:10px;margin-top:22px}.skr i{height:100px;flex:1}
+.skg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:40px}.skg i{aspect-ratio:4/5}
+@media (min-width:821px){.skg{grid-template-columns:repeat(4,1fr)}}
+@keyframes shm{to{background-position:-200% 0}}
 </style>
 </head>
 <body>
@@ -402,7 +418,7 @@ a.add{text-decoration:none}
   <button class="ic" id="fv" aria-label="Favorites"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg><span class="badge" id="fc" hidden>0</span></button>
   <button class="ic" id="cb" aria-label="Cart"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 13H6zM9 8a3 3 0 0 1 6 0"/></svg><span class="badge" id="cc">0</span></button>
  </div>
-</div></header>
+</div></header><div class="wrap" id="mychip"></div>
 
 <main class="wrap" id="app"></main>
 
@@ -485,7 +501,7 @@ function fillGrid(){var a=list(),g=$("#gw");if(!g)return;g.innerHTML=a.length?'<
 
 function product(id){var p=byId(id);if(!p)return '<div class="empty">404</div>';sel=null;
 var disc=p.o?Math.round((1-p.p/p.o)*100):0,sold=!avail(p);
-var sizes=p.s?'<div class="lbl"><span>'+t("size")+'</span><small id="sinfo"></small></div><div class="sz" id="sz">'+Object.keys(p.s).sort(function(a,b){var i=SZ.indexOf(a),j=SZ.indexOf(b);return(i<0?99:i)-(j<0?99:j)}).map(function(z){return '<button data-sz="'+z+'" class="'+(p.s[z]<1?'off':'')+'">'+z+'</button>'}).join("")+'</div>':'';
+var sizes=(p.s&&!sold)?'<div class="lbl"><span>'+t("size")+'</span><small id="sinfo"></small></div><div class="sz" id="sz">'+Object.keys(p.s).sort(function(a,b){var i=SZ.indexOf(a),j=SZ.indexOf(b);return(i<0?99:i)-(j<0?99:j)}).map(function(z){return '<button data-sz="'+z+'" class="'+(p.s[z]<1?'off':'')+'">'+z+'</button>'}).join("")+'</div>':'';
 return '<a class="back" href="#/catalog/'+p.k+'">‹ '+t("back")+'</a><div class="pp"><div class="gal"><div class="gs">'+p.g.map(function(g){return '<img data-zoom="'+g+'" src="'+g+'" alt="'+p.n[lang]+'" decoding="async">'}).join("")+'</div><button class="fav'+(fav[p.id]?" on":"")+'" data-f="'+p.id+'" aria-label="Favorite">'+ICO.heart+'</button></div><div class="pi"><a class="cl" href="#/catalog/'+p.k+'">'+(C[p.k]?C[p.k].n[lang]:"")+'</a><h1 class="nm">'+p.n[lang]+'</h1><div class="pr">'+fmt(p.p)+(p.o?'<s>'+fmt(p.o)+'</s><em>−'+disc+'%</em>':'')+'</div>'+sizes+'<div class="acts">'+(sold?'<button class="btn" disabled style="opacity:.4">'+t("soldout")+'</button>':'<button class="btn o" data-cart="'+p.id+'">'+t("add")+'</button><button class="btn" data-buy="'+p.id+'">'+t("buy")+'</button>')+'</div><p class="dsc2">'+((p.d&&p.d[lang])||"")+'</p></div></div><div class="sec"><h2>'+t("more")+'</h2><hr></div><section class="grid g4">'+P.filter(function(x){return x.id!=p.id}).map(card).join("")+'</section>'}
 
 function favs(){var a=P.filter(function(p){return fav[p.id]});return '<div class="pt"><h1>'+t("favs")+'</h1></div><div style="margin-top:22px">'+(a.length?'<section class="grid g4">'+a.map(card).join("")+'</section>':'<div class="empty">'+t("noFav")+'</div>')+'</div>'}
@@ -518,7 +534,7 @@ heroGo(0);openD("x");
 var ix={home:0,catalog:1,p:1,about:2,delivery:3,profile:4,favs:4,orders:4}[v];
 $$(".bottom a").forEach(function(e,i){e.classList.toggle("on",i===ix)});
 $$("nav.main a").forEach(function(e,i){e.classList.toggle("on",i===ix&&i<4)});
-a.style.animation="none";void a.offsetWidth;a.style.animation="";window.scrollTo(0,0)}
+a.style.animation="none";void a.offsetWidth;a.style.animation="";window.scrollTo(0,0);if(typeof drawChip=="function")drawChip()}
 
 document.addEventListener("click",function(e){var b=e.target.closest("button,a,[data-zoom]");if(!b)return;var d=b.dataset;
 if(d.l){lang=d.l;try{localStorage.setItem("rs-l",lang)}catch(x){}chrome();drawCart();route()}
@@ -557,6 +573,12 @@ $$("a[data-t]").forEach(function(a){var r=R[a.dataset.t];if(r)a.href=r});
 $$(".bottom a").forEach(function(a,i){a.href=["#/","#/catalog","#/about","#/delivery","#/profile"][i]});
 try{var st=localStorage.getItem("rs-t");if(st)document.documentElement.dataset.theme=st}catch(e){}
 window.addEventListener("hashchange",route);
+(function(){if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+var app=document.getElementById("app"),io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var el=e.target;io.unobserve(el);el.classList.add("in");setTimeout(function(){el.classList.remove("rv","in");el.style.transitionDelay=""},900)})},{rootMargin:"0px 0px -4% 0px",threshold:.04});
+function scan(){var n=0;app.querySelectorAll(".card,.cc").forEach(function(el){if(el.dataset.rv)return;el.dataset.rv=1;el.classList.add("rv");el.style.transitionDelay=(n++%6)*55+"ms";io.observe(el)})}
+document.documentElement.classList.add("js-io");new MutationObserver(scan).observe(app,{childList:true,subtree:true});scan();
+setTimeout(function(){app.querySelectorAll(".rv:not(.in)").forEach(function(el){var r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0){el.classList.add("in");setTimeout(function(){el.classList.remove("rv","in");el.style.transitionDelay=""},900)}})},1500)})();
+
 
 var SBU="https://ocpdtrqcxhlkymmpoiyy.supabase.co/rest/v1/",SBK="sb_publishable_w7kIvyY8QzS_PtEbFpy4yg_1nk_zkCz";
 function api(q){return fetch(SBU+q,{headers:{apikey:SBK}}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
@@ -575,10 +597,10 @@ Object.keys(cart).forEach(function(k){if(!byId(k.split("|")[0]))delete cart[k]})
 Object.keys(fav).forEach(function(k){if(!byId(k))delete fav[k]});sv()})}
 
 /* ===== CHECKOUT ===== */
-Object.assign(T.ru,{ckTitle:"Оформление заказа",ckCountry:"Страна",fName:"Имя и фамилия",fPhone:"Телефон / WhatsApp",fRegion:"Область",fRegionRU:"Область / Регион",fDistrict:"Район",fCityKG:"Айыл / Город",fCityRU:"Город",fStreet:"Улица",fHouse:"Дом",fApt:"Квартира",fComment:"Комментарий к заказу",ckNext:"Проверить заказ",ckBack:"Изменить",ckConfirm:"Подтвердить заказ",ckSending:"Отправка…",ckReview:"Проверьте заказ",ckContact:"Получатель",errReq:"Заполните это поле",errPhone:"Введите корректный номер телефона",errName:"Введите имя и фамилию",okTitle:"Заказ принят",okText:"Спасибо! Мы свяжемся с вами для подтверждения.",okNum:"Номер заказа",okHome:"На главную",errStock:"Некоторых товаров нет в нужном количестве. Проверьте корзину.",errRate:"Слишком много заказов. Попробуйте позже.",errGen:"Не удалось отправить заказ. Попробуйте ещё раз.",errNet:"Нет соединения. Заказ не отправлен — попробуйте ещё раз.",errSlow:"Сервер долго отвечает. Нажмите «Подтвердить заказ» ещё раз — заказ не задвоится.",ckEmpty:"Корзина пуста",ckShopping:"В каталог",ckNote:"Итоговая сумма и наличие проверяются при подтверждении."});
-Object.assign(T.ky,{ckTitle:"Заказ берүү",ckCountry:"Өлкө",fName:"Аты-жөнү",fPhone:"Телефон / WhatsApp",fRegion:"Облус",fRegionRU:"Облус / Регион",fDistrict:"Район",fCityKG:"Айыл / Шаар",fCityRU:"Шаар",fStreet:"Көчө",fHouse:"Үй",fApt:"Батир",fComment:"Заказга комментарий",ckNext:"Заказды текшерүү",ckBack:"Өзгөртүү",ckConfirm:"Заказды тастыктоо",ckSending:"Жөнөтүлүүдө…",ckReview:"Заказды текшериңиз",ckContact:"Алуучу",errReq:"Бул талааны толтуруңуз",errPhone:"Телефон номерин туура жазыңыз",errName:"Аты-жөнүңүздү жазыңыз",okTitle:"Заказ кабыл алынды",okText:"Рахмат! Тастыктоо үчүн сиз менен байланышабыз.",okNum:"Заказ номери",okHome:"Башкы бетке",errStock:"Кээ бир товарлар керектүү санда жок. Корзинаны текшериңиз.",errRate:"Заказ өтө көп. Кийинчерээк аракет кылыңыз.",errGen:"Заказ жөнөтүлгөн жок. Кайра аракет кылыңыз.",errNet:"Байланыш жок. Заказ жөнөтүлгөн жок — кайра аракет кылыңыз.",errSlow:"Сервер узак жооп берүүдө. «Заказды тастыктоо» дагы бир жолу басыңыз — заказ эки жолу түзүлбөйт.",ckEmpty:"Корзина бош",ckShopping:"Каталогго",ckNote:"Акыркы сумма жана калдык тастыктоодо текшерилет."});
-Object.assign(T.ru,{fTg:"Telegram @username (необязательно)",tgH:"Подтвердите заказ в Telegram",tgT:"Откройте Telegram и нажмите START — так мы быстрее подтвердим заказ, а статусы будут приходить вам в чат.",tgB:"Открыть Telegram",tgN:"Если Telegram нет, мы свяжемся с вами по телефону или WhatsApp."});
-Object.assign(T.ky,{fTg:"Telegram @username (милдеттүү эмес)",tgH:"Заказды Telegram'да тастыктаңыз",tgT:"Telegram'ды ачып START басыңыз — ошондо заказды тез тастыктайбыз жана статустар ушул чатка келет.",tgB:"Telegram'ды ачуу",tgN:"Telegram жок болсо, биз сиз менен телефон же WhatsApp аркылуу байланышабыз."});
+Object.assign(T.ru,{ckTitle:"Оформление заказа",ckCountry:"Страна",fName:"Имя и фамилия",fPhone:"Телефон / WhatsApp",fRegion:"Область",fRegionRU:"Область / Регион",fDistrict:"Район",fCityKG:"Айыл / Город",fCityRU:"Город",fStreet:"Улица",fHouse:"Дом",fApt:"Квартира",fComment:"Комментарий к заказу",ckNext:"Проверить заказ",ckBack:"Изменить",ckConfirm:"Подтвердить заказ",ckSending:"Отправка…",ckReview:"Проверьте заказ",ckContact:"Получатель",errReq:"Заполните это поле",errPhone:"Введите корректный номер телефона",errName:"Введите имя и фамилию",okTitle:"Заказ отправлен",okText:"Ждёт подтверждения от магазина.",okNum:"Номер заказа",okHome:"На главную",errStock:"Некоторых товаров нет в нужном количестве. Проверьте корзину.",errRate:"Слишком много заказов. Попробуйте позже.",errGen:"Не удалось отправить заказ. Попробуйте ещё раз.",errNet:"Нет соединения. Заказ не отправлен — попробуйте ещё раз.",errSlow:"Сервер долго отвечает. Нажмите «Подтвердить заказ» ещё раз — заказ не задвоится.",ckEmpty:"Корзина пуста",ckShopping:"В каталог",ckNote:"Итоговая сумма и наличие проверяются при подтверждении."});
+Object.assign(T.ky,{ckTitle:"Заказ берүү",ckCountry:"Өлкө",fName:"Аты-жөнү",fPhone:"Телефон / WhatsApp",fRegion:"Облус",fRegionRU:"Облус / Регион",fDistrict:"Район",fCityKG:"Айыл / Шаар",fCityRU:"Шаар",fStreet:"Көчө",fHouse:"Үй",fApt:"Батир",fComment:"Заказга комментарий",ckNext:"Заказды текшерүү",ckBack:"Өзгөртүү",ckConfirm:"Заказды тастыктоо",ckSending:"Жөнөтүлүүдө…",ckReview:"Заказды текшериңиз",ckContact:"Алуучу",errReq:"Бул талааны толтуруңуз",errPhone:"Телефон номерин туура жазыңыз",errName:"Аты-жөнүңүздү жазыңыз",okTitle:"Заказ жөнөтүлдү",okText:"Дүкөндөн тастыктоону күтүүдө.",okNum:"Заказ номери",okHome:"Башкы бетке",errStock:"Кээ бир товарлар керектүү санда жок. Корзинаны текшериңиз.",errRate:"Заказ өтө көп. Кийинчерээк аракет кылыңыз.",errGen:"Заказ жөнөтүлгөн жок. Кайра аракет кылыңыз.",errNet:"Байланыш жок. Заказ жөнөтүлгөн жок — кайра аракет кылыңыз.",errSlow:"Сервер узак жооп берүүдө. «Заказды тастыктоо» дагы бир жолу басыңыз — заказ эки жолу түзүлбөйт.",ckEmpty:"Корзина бош",ckShopping:"Каталогго",ckNote:"Акыркы сумма жана калдык тастыктоодо текшерилет."});
+Object.assign(T.ru,{fTg:"Telegram @username (необязательно)",tgH:"Подтвердите заказ в Telegram",tgT:"Откройте Telegram и нажмите START, чтобы подтвердить заказ и получать статусы.",tgB:"Открыть Telegram",tgN:"Если Telegram нет, мы свяжемся с вами по телефону или WhatsApp."});
+Object.assign(T.ky,{fTg:"Telegram @username (милдеттүү эмес)",tgH:"Заказды Telegram'да тастыктаңыз",tgT:"Telegram'ды ачып START басыңыз: заказды тастыктап, статустарды алып турасыз.",tgB:"Telegram'ды ачуу",tgN:"Telegram жок болсо, биз сиз менен телефон же WhatsApp аркылуу байланышабыз."});
 var CK={step:1,country:"KG",f:{},err:{},rid:null,busy:false,done:null,msg:""};
 var FN_TO=20000;
 var FN="https://ocpdtrqcxhlkymmpoiyy.supabase.co/functions/v1/bright-endpoint";
@@ -623,13 +645,14 @@ try{MY=JSON.parse(localStorage.getItem("rs-my")||"[]")}catch(e){}
 function saveMy(){try{localStorage.setItem("rs-my",JSON.stringify(MY))}catch(e){}}
 function stLabel(s){return t("st_"+s)||s}
 function uuid4(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c=="x"?r:(r&3|8)).toString(16)})}
+function drawChip(){var e=$("#mychip");if(!e)return;var o=MY[0];if(!o){e.innerHTML="";return}var s=(MYS[o.c]||{status:"new"}).status;if(s=="completed"||s=="cancelled"){e.innerHTML="";return}e.innerHTML='<a class="mc st_'+s+'" href="#/orders"><i class="mci"></i><span>#'+esc(o.n)+' · '+stLabel(s)+'</span></a>'}
 function myBlock(){if(!MY.length)return"";var o=MY[0],s=MYS[o.c]||{status:"new"};return'<a class="myo" href="#/orders"><span>'+t("myOrd")+'</span><b>#'+esc(o.n)+' · <i class="stp st_'+s.status+'">'+stLabel(s.status)+'</i></b></a>'}
 function myList(){if(!MY.length)return'<div class="empty">'+t("noOrders")+'</div>';
 return MY.map(function(o){var s=MYS[o.c]||{status:"new",tg:true},d=new Date(o.d).toLocaleDateString(lang=="ky"?"ru-RU":"ru-RU");
 return'<div class="card2 oc"><div class="ocr"><b>#'+esc(o.n)+'</b><i class="stp st_'+s.status+'">'+stLabel(s.status)+'</i></div><div class="ocs"><span>'+d+'</span><b>'+fmt(s.total!=null?s.total:o.t)+'</b></div>'+(s.status=="new"&&s.tg===false?'<a class="btn o s2" href="https://t.me/rumastyles_bot?start='+encodeURIComponent(o.c)+'" target="_blank" rel="noopener">'+t("connTg")+'</a>':'')+'</div>'}).join("")+'<p class="mute2">'+t("ordHint")+'</p>'}
 function renderOrders(){var e=$("#myl");if(e)e.innerHTML=myList()}
 function loadMy(){if(!MY.length)return Promise.resolve();
-return fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:SBK},body:JSON.stringify({action:"track",codes:MY.map(function(x){return x.c})})}).then(function(r){return r.json()}).then(function(j){(j.orders||[]).forEach(function(o){MYS[o.code]=o});try{drawCart()}catch(e){}renderOrders()}).catch(function(){})}
+return fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:SBK},body:JSON.stringify({action:"track",codes:MY.map(function(x){return x.c})})}).then(function(r){return r.json()}).then(function(j){(j.orders||[]).forEach(function(o){MYS[o.code]=o});try{drawCart()}catch(e){}renderOrders();drawChip()}).catch(function(){})}
 V.orders=function(){loadMy();clearInterval(window.myT);window.myT=setInterval(function(){if(location.hash=="#/orders"&&!document.hidden)loadMy();else if(location.hash!="#/orders")clearInterval(window.myT)},20000);
 return'<div class="pt"><h1>'+t("myOrd")+'</h1></div><div id="myl" style="margin-top:20px">'+myList()+'</div>'};
 function ckPost(body,n){var ac=new AbortController(),to=setTimeout(function(){ac.abort()},FN_TO);
@@ -638,7 +661,7 @@ if(e&&e.name=="AbortError"&&n<1){ckPost(body,n+1);return}
 CK.busy=false;CK.msg=(e&&e.name=="AbortError")?t("errSlow"):t("errNet");CK.dbg=String(e&&e.message||e);renderCk(true)})}
 function ckAfter(x){CK.busy=false;CK.dbg="";
 if(x.ok){CK.done={num:x.j.order_number,total:x.j.total,code:x.j.tg_code};
- if(x.j.tg_code){MY.unshift({n:x.j.order_number,c:x.j.tg_code,t:x.j.total,d:Date.now()});MY=MY.slice(0,10);saveMy()}
+ if(x.j.tg_code){MY.unshift({n:x.j.order_number,c:x.j.tg_code,t:x.j.total,d:Date.now()});MY=MY.slice(0,10);saveMy();drawChip()}
  cart={};sv();try{drawCart()}catch(e){}CK.rid=null;
  try{renderCk()}catch(e){console.error(e);$("#app").innerHTML='<div class="ck okp"><div class="okc">✓</div><h1 class="ckh">'+t("okTitle")+'</h1><div class="okn">#'+esc(x.j.order_number)+'</div><a class="btn o" href="#/">'+t("okHome")+'</a></div>'}
  return}
@@ -648,7 +671,7 @@ function ckSend(){if(CK.busy)return;CK.busy=true;CK.msg="";CK.dbg="";CK.rid=CK.r
 var f=CK.f,KG=CK.country=="KG",body={country:CK.country,language:lang,name:f.name.trim(),phone:f.phone.trim(),region:f.region||null,district:KG?(f.district||null):null,city:f.city||null,street:f.street||null,house:f.house||null,apartment:f.apt||null,comment:f.comment||null,telegram:f.tg||null,request_id:CK.rid,items:cartLines().map(function(l){return{product_id:l.p.id,size:l.z||"ONE",qty:l.q}})};
 ckPost(body,0)}
 
-chrome();$("#app").innerHTML='<div class="empty">…</div>';
+chrome();$("#app").innerHTML='<div class="sk"><div class="skh"></div><div class="skr"><i></i><i></i><i></i><i></i></div><div class="skg"><i></i><i></i><i></i><i></i></div></div>';
 loadData().then(function(){drawCart();route();loadMy()}).catch(function(){$("#app").innerHTML='<div class="empty">'+(lang=="ky"?"Товарлар жүктөлгөн жок":"Не удалось загрузить товары")+'<br><br><button class="btn" onclick="location.reload()">OK</button></div>'});
 </script>
 </body>
